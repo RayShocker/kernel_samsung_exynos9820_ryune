@@ -7,17 +7,17 @@ https://source.android.com/docs/setup/start/requirements
 * The `libarchive-tools` package is also necessary to patch the toolchain.
 * The `ccache` package is necessary if you wish to build with CCache (Quicker subsequest builds)
 
-2. Clone the repository
+2. Properly clone repository with submodules (KernelSU and toolchains)
 
-```git clone https://github.com/Android-Artisan/android_kernel_samsung_exynos9820.git```
+```git clone --recurse-submodules https://github.com/Android-Artisan/android_kernel_samsung_exynos9820.git```
 
-3. Build for your device
+3. Build for your device without CCache and with KSU
 
-```./build.sh -m beyond1lte -r n```
+```./build.sh -m beyond1lte -k y -c n```
 
-3. Build for all devices
+3. Build for all devices with or without KSU
 
-```./build_all.sh -r n```
+```./build_all.sh -k y```
 
 4. Fetch the flashable zip of the kernel that was just compiled
 

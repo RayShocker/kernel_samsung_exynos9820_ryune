@@ -779,6 +779,14 @@ noinline int slow_avc_audit(struct selinux_state *state,
 	struct common_audit_data stack_data;
 	struct selinux_audit_data sad;
 
+#ifdef CONFIG_KSU
+	/* KernelSU: hide su_sid from AVC audit logs */
+	{
+		extern int ksu_handle_slow_avc_audit(u32 *tsid);
+		ksu_handle_slow_avc_audit(&tsid);
+	}
+#endif
+
 	if (!a) {
 		a = &stack_data;
 		a->type = LSM_AUDIT_DATA_NONE;

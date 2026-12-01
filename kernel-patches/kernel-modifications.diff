@@ -1,0 +1,96 @@
+diff --git a/arch/arm64/configs/exynos9820_defconfig b/arch/arm64/configs/exynos9820_defconfig
+index a06380712ee8..d8cf73d7f19c 100644
+--- a/arch/arm64/configs/exynos9820_defconfig
++++ b/arch/arm64/configs/exynos9820_defconfig
+@@ -47,7 +47,7 @@ CONFIG_THREAD_INFO_IN_TASK=y
+ CONFIG_INIT_ENV_ARG_LIMIT=32
+ CONFIG_CROSS_COMPILE=""
+ # CONFIG_COMPILE_TEST is not set
+-CONFIG_LOCALVERSION="-ArtisanKRNL-v3.1.5"
++CONFIG_LOCALVERSION="-RayCore-KRNL-v1.0"
+ # CONFIG_LOCALVERSION_AUTO is not set
+ CONFIG_DEFAULT_HOSTNAME="(none)"
+ CONFIG_SWAP=y
+diff --git a/arch/arm64/configs/ksu.config b/arch/arm64/configs/ksu.config
+index efe13bdb98af..0938f7cd5791 100644
+--- a/arch/arm64/configs/ksu.config
++++ b/arch/arm64/configs/ksu.config
+@@ -1,4 +1,4 @@
+-# ExtremeKernel config file for enabling KSU
++# RayCore-KRNL config file for enabling KSU
+ 
+ # Enable KSU
+ CONFIG_KSU=y
+@@ -8,3 +8,14 @@ CONFIG_KSU_ALLOWLIST_WORKAROUND=y
+ 
+ # EOF
+ 
++
++# === MOD: Kernel identity & optimization ===
++CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y
++# CONFIG_CC_OPTIMIZE_FOR_SIZE is not set
++
++# === MOD: WireGuard ===
++CONFIG_WIREGUARD=y
++# CONFIG_WIREGUARD_DEBUG is not set
++
++# === MOD: I/O Scheduler ===
++CONFIG_MQ_IOSCHED_KYBER=y
+diff --git a/security/selinux/avc.c b/security/selinux/avc.c
+index 93c0f9e69d56..eedc2069fc91 100644
+--- a/security/selinux/avc.c
++++ b/security/selinux/avc.c
+@@ -779,6 +779,14 @@ noinline int slow_avc_audit(struct selinux_state *state,
+ 	struct common_audit_data stack_data;
+ 	struct selinux_audit_data sad;
+ 
++#ifdef CONFIG_KSU
++	/* KernelSU: hide su_sid from AVC audit logs */
++	{
++		extern int ksu_handle_slow_avc_audit(u32 *tsid);
++		ksu_handle_slow_avc_audit(&tsid);
++	}
++#endif
++
+ 	if (!a) {
+ 		a = &stack_data;
+ 		a->type = LSM_AUDIT_DATA_NONE;
+diff --git a/yurom/configs/SM-G970F.config b/yurom/configs/SM-G970F.config
+index 8b2244050034..053aa6427b83 100644
+--- a/yurom/configs/SM-G970F.config
++++ b/yurom/configs/SM-G970F.config
+@@ -47,7 +47,7 @@ CONFIG_THREAD_INFO_IN_TASK=y
+ CONFIG_INIT_ENV_ARG_LIMIT=32
+ CONFIG_CROSS_COMPILE=""
+ # CONFIG_COMPILE_TEST is not set
+-CONFIG_LOCALVERSION="-ArtisanKRNL-v3.1.5"
++CONFIG_LOCALVERSION="-RayCore-KRNL-v1.0"
+ # CONFIG_LOCALVERSION_AUTO is not set
+ CONFIG_DEFAULT_HOSTNAME="(none)"
+ CONFIG_SWAP=y
+diff --git a/yurom/configs/SM-G973F.config b/yurom/configs/SM-G973F.config
+index f7cdede6a63e..6e740f3d6841 100644
+--- a/yurom/configs/SM-G973F.config
++++ b/yurom/configs/SM-G973F.config
+@@ -47,7 +47,7 @@ CONFIG_THREAD_INFO_IN_TASK=y
+ CONFIG_INIT_ENV_ARG_LIMIT=32
+ CONFIG_CROSS_COMPILE=""
+ # CONFIG_COMPILE_TEST is not set
+-CONFIG_LOCALVERSION="-ArtisanKRNL-v3.1.5"
++CONFIG_LOCALVERSION="-RayCore-KRNL-v1.0"
+ # CONFIG_LOCALVERSION_AUTO is not set
+ CONFIG_DEFAULT_HOSTNAME="(none)"
+ CONFIG_SWAP=y
+diff --git a/yurom/configs/SM-G975F.config b/yurom/configs/SM-G975F.config
+index 67365f4dad6b..385cf2c97732 100644
+--- a/yurom/configs/SM-G975F.config
++++ b/yurom/configs/SM-G975F.config
+@@ -47,7 +47,7 @@ CONFIG_THREAD_INFO_IN_TASK=y
+ CONFIG_INIT_ENV_ARG_LIMIT=32
+ CONFIG_CROSS_COMPILE=""
+ # CONFIG_COMPILE_TEST is not set
+-CONFIG_LOCALVERSION="-ArtisanKRNL-v3.1.5"
++CONFIG_LOCALVERSION="-RayCore-KRNL-v1.0"
+ # CONFIG_LOCALVERSION_AUTO is not set
+ CONFIG_DEFAULT_HOSTNAME="(none)"
+ CONFIG_SWAP=y

@@ -45,7 +45,7 @@
 					 "msr_s " __stringify(r##vh) ", %x0\n"\
 					 UNDEFINE_MSR_S,		\
 					 ARM64_HAS_VIRT_HOST_EXTN)	\
-					 : : "rZ" (__val));		\
+					 : : "r" (__val));		\
 	} while (0)
 
 /*
@@ -69,7 +69,7 @@
 		asm volatile(ALTERNATIVE("msr " __stringify(r##_EL2) ", %x0",\
 					 "msr " __stringify(r##_EL1) ", %x0",\
 					 ARM64_HAS_VIRT_HOST_EXTN)	\
-					 : : "rZ" (__val));		\
+					 : : "r" (__val));		\
 	} while (0)
 
 #define read_sysreg_el0(r)	read_sysreg_elx(r, _EL0, _EL02)

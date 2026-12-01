@@ -131,3 +131,12 @@ kernel/configs/android-*.cfg
 *.patch
 out/
 toolchain/
+# RayCore-KRNL build artifacts
+boots/
+*.img
+*.bak
+
+# RayCore-KRNL documentation patches (jangan ignore)
+!kernel-patches/
+!kernel-patches/**
+build/out/

@@ -600,7 +600,7 @@
 #define __msr_s(r, v)						\
 	DEFINE_MSR_S						\
 "	msr_s " __stringify(r) ", %x0\n"			\
-	UNDEFINE_MSR_S : : "rZ" (v)
+	UNDEFINE_MSR_S : : "r" (v)
 
 /*
  * Unlike read_cpuid, calls to read_sysreg are never expected to be
@@ -619,7 +619,7 @@
 #define write_sysreg(v, r) do {					\
 	u64 __val = (u64)(v);					\
 	asm volatile("msr " __stringify(r) ", %x0"		\
-		     : : "rZ" (__val));				\
+		     : : "r" (__val));				\
 } while (0)
 
 /*

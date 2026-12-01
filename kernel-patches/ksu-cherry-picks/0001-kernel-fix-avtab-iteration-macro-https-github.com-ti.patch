@@ -1,0 +1,28 @@
+From b32512b6b8feea63089a1570537d098f81d26f93 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E5=B0=8F=E6=BD=BC?=
+ <110387028+XiaoTong6666@users.noreply.github.com>
+Date: Mon, 21 Sep 2026 23:34:12 +0800
+Subject: [PATCH 1/4] kernel: fix avtab iteration macro
+ (https://github.com/tiann/KernelSU/pull/3701)
+
+---
+ kernel/selinux/sepolicy.c | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/kernel/selinux/sepolicy.c b/kernel/selinux/sepolicy.c
+index acdfdd96..0c8003e9 100644
+--- a/kernel/selinux/sepolicy.c
++++ b/kernel/selinux/sepolicy.c
+@@ -90,8 +90,7 @@ static bool add_typeattribute(struct policydb *db, const char *type,
+ #define symtab_insert(s, name, datum) hashtab_insert((s)->table, name, datum)
+ #endif
+ 
+-#define avtab_for_each(avtab, cur)                                             \
+-    ksu_hash_for_each(avtab.htable, avtab.nslot, cur);
++#define avtab_for_each(avtab, cur) ksu_hash_for_each(avtab.htable, avtab.nslot, cur)
+ 
+ static struct avtab_node *get_avtab_node(struct policydb *db,
+                                          struct avtab_key *key,
+-- 
+2.53.0
+
