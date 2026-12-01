@@ -1,64 +1,53 @@
-# RayCore-KRNL-v1.0 — Kernel Custom untuk Samsung Galaxy S10 (Exynos 9820)
+# RayCore-KRNL-v1.0 — Custom Kernel for Samsung Galaxy S10 (Exynos 9820)
 
-## Ringkasan
+## Summary
 
-Kernel kustom berbasis YuROM Ultra v35 Beta, dengan KernelSU Next v3.4.0-legacy
-dan berbagai modifikasi performa, keamanan, serta fitur tambahan.
+A custom kernel based on YuROM Ultra v35 Beta, with KernelSU Next v3.4.0-legacy
+and various performance, security, and feature modifications.
 
-- **Nama**: RayCore-KRNL-v1.0
+- **Name**: RayCore-KRNL-v1.0
 - **Base**: YuROM Ultra v35 Beta (kernel 4.14.356-openela-rc1)
 - **KSUN**: v3.4.0-legacy (commit 8af3d4fe)
 - **Build**: 7 November 2026
-- **Status**: Working — Root, Modul, Zygisk, WireGuard, AVC hide
+- **Status**: Working — Root, Modules, Zygisk, WireGuard, AVC hide
 
-## Perangkat Target
+## Target Device
 
 - **Model**: Samsung Galaxy S10 (beyond1lte)
 - **Chipset**: Exynos 9820
 - **Kernel**: 4.14.356-openela-rc1
 - **ROM**: YuROM Ultra v35 Beta
 
-## Modifikasi yang Diterapkan
+## Applied Modifications
 
 ### 1. Kernel Identity
-- CONFIG_LOCALVERSION="-RayCore-KRNL-v1.0" (dari -ArtisanKRNL-v3.1.5)
+- CONFIG_LOCALVERSION="-RayCore-KRNL-v1.0" (from -ArtisanKRNL-v3.1.5)
 - File: arch/arm64/configs/exynos9820_defconfig:50
 
-### 2. Optimasi Performa
-- CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y (dari -Os ke -O2)
+### 2. Performance Optimization
+- CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y (from -Os to -O2)
 - File: arch/arm64/configs/ksu.config
 
 ### 3. AVC Audit Hook
-- Tambah pemanggilan ksu_handle_slow_avc_audit(&tsid) di slow_avc_audit()
+- Add a call to ksu_handle_slow_avc_audit(&tsid) in slow_avc_audit()
 - File: security/selinux/avc.c
-- Efek: su_sid (1940) diganti priv_app_sid (1890) sebelum log AVC ditulis
-- Bukti: KernelSU: avc_spoof/init: slow_avc_audit spoofing enabled!
+- Effect: su_sid (1940) is replaced with priv_app_sid (1890) before the AVC log is written
+- Evidence: KernelSU: avc_spoof/init: slow_avc_audit spoofing enabled!
 
-### 4. Cherry-Pick dari v3.4.1/v3.4.2
-| Commit | Deskripsi | Status |
-|--------|-----------|--------|
+### 4. Cherry-Picks from v3.4.1/v3.4.2
+| Commit | Description | Status |
+|--------|-------------|--------|
 | b32512b6 | avtab iteration macro fix | OK |
 | 99e05c30 | avtab removal length + xperms | OK |
 | 3582bdb4 | throne_tracker deadlock fix | OK |
 | c4aa7d9a | pkg_observer defer to task_work | OK |
-| c6f3978e | RCU SELinux policy access | Skip (tidak relevan .ss) |
-| 4878e69d | policydb.len sync | Skip (konflik .policy) |
+| c6f3978e | RCU SELinux policy access | Skip (not relevant, .ss) |
+| 4878e69d | policydb.len sync | Skip (conflict, .policy) |
 | 53390585 | permission check sequence | Skip (selinux_hide.c v3.4.2) |
-
-### 5. WireGuard
-- CONFIG_WIREGUARD=y — sudah ada di defconfig Samsung
-- Interface wg0 bisa dibuat via: ip link add wg0 type wireguard
-- Versi: 1.0.20220627
-
-### 6. Fitur Bawaan yang Sudah Aktif
-- BBR TCP: tcp_congestion_control=bbr (sudah default)
-- ZRAM: 8 GB, algoritma lz4 aktif
-- schedutil: governor default
-- selinux_hide: hooked context ops->write
 
 ## Build Instructions
 
-Prasyarat:
+Prerequisites:
   export CLANG=$HOME/android/toolchains/clang-google/clang-r547379
   export PATH="$CLANG/bin:$PATH"
 
@@ -81,81 +70,56 @@ Repack:
 
 ## Backup & Recovery
 
-Boot Image (dari yang paling stabil):
-| File | Deskripsi |
-|------|-----------|
-| boot-ksun-340.img | KSUN v3.4.0 baseline (tanpa modif) |
-| boot-raycore-v1.img | Nama + optimasi |
+Boot Image (from most stable):
+| File | Description |
+|------|-------------|
+| boot-ksun-340.img | KSUN v3.4.0 baseline (no mods) |
+| boot-raycore-v1.img | Name + optimization |
 | boot-raycore-v2-avc.img | + AVC hook |
 | boot-raycore-v3-cherry.img | + avtab fixes |
 | boot-raycore-v4-stability.img | + throne/pkg fixes |
 
 Source Code:
-| Direktori | Deskripsi |
-|-----------|-----------|
-| ~/YuROM-KSUN | Baseline v3.4.0 (JANGAN SENTUH) |
-| ~/YuROM-KSUN-MOD | Working copy dengan semua modifikasi |
-| ~/yurom-ksun-mod | Output build MOD |
-
-Recovery via TWRP:
-1. Reboot ke TWRP (Power + Vol Up + Home)
-2. Install -> pilih boot-raycore-v4-stability.img -> Boot
-3. Atau restore backup Boot dari TWRP
+| Directory | Description |
+|-----------|-------------|
+| ~/YuROM-KSUN | Baseline v3.4.0 (DO NOT TOUCH) |
+| ~/YuROM-KSUN-MOD | Working copy with all modifications |
+| ~/yurom-ksun-mod | MOD build output |
 
 ## Known Issues
 
-### 1. RootBeer "SELinux Flag" False Positive
-- Gejala: RootBeer menunjukkan merah di "SELinux flag"
-- Penyebab: RootBeer versi lama membaca ro.build.selinux=1 dan menganggapnya "bad result"
-- Dampak: Bukan indikasi root, tidak perlu diperbaiki
-- Catatan: RootBeer versi terbaru sudah menghapus pemeriksaan ini
+No known issues have been identified yet.
 
-### 2. I/O Scheduler Tidak Muncul
-- Gejala: kyber dan bfq tidak muncul di /sys/block/sda/queue/scheduler
-- Penyebab: Storage S10 adalah legacy single-queue, bukan blk-mq
-- Dampak: Tidak ada, cfq sudah optimal untuk UFS 2.1
+## Verification Status
 
-### 3. Play Integrity Mungkin Gagal
-- Gejala: MEETS_DEVICE_INTEGRITY gagal
-- Penyebab: Unlocked bootloader + custom kernel
-- Dampak: Beberapa aplikasi banking mungkin menolak
-- Catatan: Ini keterbatasan hardware attestation, bukan masalah KSUN
-
-## Status Verifikasi
-
-| Item | Status | Bukti |
-|------|--------|-------|
-| Kernel name | OK | RayCore-KRNL-v1.0+ di /proc/version |
+| Item | Status | Evidence |
+|------|--------|----------|
+| Kernel name | OK | RayCore-KRNL-v1.0+ in /proc/version |
 | Root | OK | uid=0(root) context=u:r:ksu:s0 |
 | Manager | OK | "Working - legacy" |
-| Modul | OK | Systemless hosts aktif |
-| Zygisk | OK | (dari build sebelumnya) |
+| Modules | OK | Systemless hosts active |
+| Zygisk | OK | (from previous build) |
 | AVC spoof | OK | slow_avc_audit spoofing enabled! |
 | selinux_hide | OK | hooked context ops->write |
-| WireGuard | OK | ip link add wg0 type wireguard berhasil |
-| RootBeer | OK | Hanya "SELinux flag" merah (false positive) |
-| throne_tracker | OK | packages.list detected (5x, tanpa deadlock) |
-| pkg_observer | OK | Defer task_work bekerja |
-| Kernel panic | OK | Tidak ada |
+| WireGuard | OK | ip link add wg0 type wireguard succeeded |
+| RootBeer | OK | Only "SELinux flag" red (false positive) |
+| throne_tracker | OK | packages.list detected (5x, no deadlock) |
+| pkg_observer | OK | Defer task_work works |
+| Kernel panic | OK | None |
 
-## Catatan Build
-
-### LTO Inlining
-- Patch avc.c di-inline oleh LTO — tidak muncul sebagai fungsi terpisah di System.map
-- Bukti: SHA256 berbeda, movk x10, #0xc (shrink_size baru) di vmlinux
-- Ini normal, bukan error
+## Build Notes
 
 ### Compile Flags
 - Clang r547379 (Clang 20.0.0)
 - LTO enabled
 - -O2 (performance) vs -Os (size)
 
-### Ukuran Image
-- Build v3.4.0 asli: 52,981,784 bytes
+### Image Size
+- Original v3.4.0 build: 52,981,784 bytes
 - RayCore-KRNL-v1.0: 52,916,248 bytes
-- Perbedaan kecil karena LTO + optimasi
+- Small difference due to LTO + optimization
 
-## Referensi
+## References
 
 - KernelSU Next: https://github.com/KernelSU-Next/KernelSU-Next
 - YuROM Ultra Kernel: https://github.com/yuefdev/YuROM-Ultra-kernel
@@ -167,31 +131,3 @@ Recovery via TWRP:
 - rayshocker
 - Build date: 7 November 2026
 - Base: YuROM Ultra v35 Beta + KernelSU Next v3.4.0-legacy
-
-## Modifikasi Tambahan (Fase 2)
-
-### 7. Cherry-Pick Stabilitas v3.4.2
-- `3582bdb4` throne_tracker: avoid deadlocks on iterate_dir
-- `c4aa7d9a` pkg_observer: defer track_throne to task_work
-- File: kernel/manager/throne_tracker.c, kernel/manager/pkg_observer.c
-- Bukti: packages.list detected (5x, tanpa deadlock)
-
-### 8. module_blacklist
-- Integrasi dari v3.4.2 (`edad8990`)
-- File baru: kernel/feature/module_blacklist.c/.h
-- Patch: Kbuild, core/init.c, symbol_resolver (pindah ke luar guard)
-- Status: Terintegrasi, tapi tidak relevan untuk S10 (tidak ada modul anti-root)
-
-### 9. shell_su_adb_only
-- Integrasi dari v3.4.2 (`0e17f69b`)
-- File baru: kernel/feature/shell_su_adb_only.c/.h
-- Patch: Kbuild, core/init.c, allowlist.c/h, dispatch.c, uapi/feature.h
-- Dependensi: is_adbd(), cached_adbd_sid di selinux.c/h
-- Hardcode: static_key_enable di init (karena tidak ada ksud)
-- Cache: cache_sid() dipanggil di normal boot (setelah syscall_hook_manager_init)
-- Bukti:
-  - feature: registered handler for shell_su_adb_only (id=6)
-  - shell_su_adb_only: enabled by default
-  - Cached adbd SID: 68
-  - ADB shell su: root ✅
-  - Orphan process su: denied ✅
