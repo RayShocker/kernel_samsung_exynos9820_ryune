@@ -10,6 +10,10 @@
 #include "compat/kernel_compat.h"
 #include "setuid_hook.h"
 #include "manager/throne_tracker.h"
+#include <linux/cred.h>
+#include <linux/key.h>
+#include <linux/rcupdate.h>
+#include "ksu.h"
 
 #ifndef KSU_KPROBES_HOOK
 
@@ -30,6 +34,36 @@ static int ksu_key_permission(key_ref_t key_ref, const struct cred *cred,
 	init_session_keyring = cred->session_keyring;
 	pr_info("kernel_compat: got init_session_keyring\n");
 	return 0;
+}
+
+/*
+ * RYune: ksu_cred is prepared at kernel init, before init has a session
+ * keyring, so it never sees the fscrypt v1 keys vold adds there. Opens done
+ * under override_creds(ksu_cred) then fail with -ENOKEY for any inode whose
+ * key is not cached yet (manager base.apk -> no crown; allowlist save).
+ * Called from on_post_fs_data (current = ksud, a child of init).
+ */
+void ksu_attach_init_keyring(void)
+{
+	struct key *src;
+
+	if (!ksu_cred)
+		return;
+	if (rcu_access_pointer(ksu_cred->session_keyring)) {
+		pr_info("keyring: ksu_cred already has a session keyring\n");
+		return;
+	}
+	src = init_session_keyring;
+	if (!src)
+		src = rcu_access_pointer(current_cred()->session_keyring);
+	pr_info("keyring: init_session_keyring %s, source: %s\n",
+		init_session_keyring ? "captured" : "NULL",
+		!src ? "none" :
+		(src == init_session_keyring ? "init" : "current"));
+	if (!src)
+		return;
+	rcu_assign_pointer(ksu_cred->session_keyring, key_get(src));
+	pr_info("keyring: attached session keyring to ksu_cred\n");
 }
 #endif
 

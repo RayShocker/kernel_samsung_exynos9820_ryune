@@ -40,6 +40,15 @@ extern ssize_t ksu_kernel_write_compat(struct file *p, const void *buf,
 extern struct key *init_session_keyring;
 #endif
 
+/* RYune: give ksu_cred init's session keyring so kernel-side opens of
+ * FBE v1 files (/data/app APKs, the allowlist) can find the fscrypt keys */
+#if !defined(KSU_KPROBES_HOOK) &&                                              \
+	(LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0) ||                      \
+	 defined(CONFIG_IS_HW_HISI) || defined(CONFIG_KSU_ALLOWLIST_WORKAROUND))
+#define KSU_HAS_INIT_KEYRING_FIX 1
+extern void ksu_attach_init_keyring(void);
+#endif
+
 extern long ksu_copy_from_user_nofault(void *dst, const void __user *src, size_t size);
 /*
  * ksu_copy_from_user_retry

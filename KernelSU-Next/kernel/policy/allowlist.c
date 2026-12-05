@@ -529,7 +529,7 @@ void ksu_load_allow_list()
 	loff_t off = 0;
 	ssize_t ret = 0;
 	struct file *fp = NULL;
-	u32 magic;
+	u32 magic = 0;
 	u32 version;
 	size_t app_profile_size;
 
@@ -541,9 +541,10 @@ void ksu_load_allow_list()
 	}
 
 	// verify magic
-	if (kernel_read(fp, &magic, sizeof(magic), &off) != sizeof(magic) ||
-	    magic != FILE_MAGIC) {
-		pr_err("allowlist file invalid: %d!\n", magic);
+	ret = kernel_read(fp, &magic, sizeof(magic), &off);
+	if (ret != sizeof(magic) || magic != FILE_MAGIC) {
+		pr_err("allowlist file invalid: magic=0x%x read=%zd size=%lld\n",
+		       magic, ret, (long long)i_size_read(file_inode(fp)));
 		goto exit;
 	}
 

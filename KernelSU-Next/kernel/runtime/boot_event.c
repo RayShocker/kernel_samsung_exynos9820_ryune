@@ -11,6 +11,7 @@
 #include "runtime/ksud.h"
 #include "manager/manager_observer.h"
 #include "manager/throne_tracker.h"
+#include "compat/kernel_compat.h"
 
 bool ksu_module_mounted __read_mostly = false;
 bool ksu_boot_completed __read_mostly = false;
@@ -27,6 +28,9 @@ void on_post_fs_data(void)
 	done = true;
 	pr_info("on_post_fs_data!\n");
 
+#ifdef KSU_HAS_INIT_KEYRING_FIX
+	ksu_attach_init_keyring();
+#endif
 	ksu_load_allow_list();
 	ksu_observer_init();
 	// sanity check, this may influence the performance
