@@ -432,9 +432,30 @@ static struct max77705_vibrator_pdata *of_max77705_vibrator_dt(
 		ret = of_property_read_u32_array(np, "haptic,frequency",
 				pdata->freq_array, pdata->freq_nums);
 		if (ret) {
-			pr_err("%s: error to get dt node frequency\n",
+			/*
+			 * RYuneROM: the stock S10 dtbo (old MOTOR_DRV_MAX77705
+			 * format) has no haptic,frequency, only haptic,period
+			 * (PWM period per frequency). Derive the frequency
+			 * (0.1 Hz units) from it: freq = FREQ_DIVIDER / period.
+			 */
+			ret = of_property_read_u32_array(np, "haptic,period",
+					pdata->freq_array, pdata->freq_nums);
+			if (ret) {
+				pr_err("%s: error to get dt node frequency\n",
+						__func__);
+				goto err_parsing_dt;
+			}
+			for (i = 0; i < pdata->freq_nums; i++) {
+				if (!pdata->freq_array[i]) {
+					pr_err("%s: period[%d] is 0\n",
+							__func__, i);
+					goto err_parsing_dt;
+				}
+				pdata->freq_array[i] =
+					FREQ_DIVIDER / pdata->freq_array[i];
+			}
+			pr_info("%s: frequency taken from haptic,period\n",
 					__func__);
-			goto err_parsing_dt;
 		}
 
 		pdata->freq = pdata->freq_array[0];
@@ -442,9 +463,16 @@ static struct max77705_vibrator_pdata *of_max77705_vibrator_dt(
 		ret = of_property_read_u32(np,
 				"haptic,frequency", &temp);
 		if (ret) {
-			pr_err("%s: error to get dt node frequency\n",
+			/* RYuneROM: stock S10 dtbo fallback, see above */
+			ret = of_property_read_u32(np, "haptic,period", &temp);
+			if (ret || !temp) {
+				pr_err("%s: error to get dt node frequency\n",
+						__func__);
+				goto err_parsing_dt;
+			}
+			pdata->freq = FREQ_DIVIDER / (int)temp;
+			pr_info("%s: frequency taken from haptic,period\n",
 					__func__);
-			goto err_parsing_dt;
 		} else
 			pdata->freq = (int)temp;
 	}
