@@ -1,0 +1,85 @@
+# Building the RYuneROM kernel (RayCore-KRNL v2.0, SM-G973F)
+
+This is the kernel in `boot.img` of **RYuneROM v16** for the Galaxy S10 (SM-G973F, `beyond1lte`), One UI 5.1:
+RayCore-KRNL v2.0 with KernelSU-Next (v3.4.0) and SUSFS, branch `ryunerom-oneui5.1` of this repository.
+
+> **Do not use `./build.sh` for RYuneROM.** It builds its configuration from `exynos9820_defconfig` + `beyond1lte.config`, which is
+> not the RYuneROM kernel: the One UI 7 brightness workaround is switched on (`CONFIG_ONEUI7_WORKAROUND`, wrong brightness on One UI 5.1),
+> the CPU/GPU overclock command line is missing, and it expects a separate SAR ramdisk. Use the steps below.
+
+## 1. Toolchain
+
+The compiler in this repository: `toolchain/clang-r547379` (LLVM, integrated assembler).
+
+```sh
+cd <this repository>
+export PATH=$PWD/toolchain/clang-r547379/bin:$PATH
+OUT=../ryunerom-kernel-out          # any empty folder outside the source tree
+mkdir -p "$OUT"
+```
+
+## 2. Configuration
+
+The full configuration of the release is `yurom/configs/SM-G973F.config`, with `arch/arm64/configs/ksu.config` (KernelSU-Next and
+SUSFS) merged on top:
+
+```sh
+cp yurom/configs/SM-G973F.config "$OUT/base.config"
+ARCH=arm64 ./scripts/kconfig/merge_config.sh -m -O "$OUT" "$OUT/base.config" arch/arm64/configs/ksu.config
+make ARCH=arm64 O="$OUT" LLVM=1 LLVM_IAS=1 olddefconfig
+```
+
+Checked on 2026-12-06: the `.config` these three commands give is identical (all 5,330 settings) to the one the RYuneROM v16 kernel was
+built with. It keeps, among others:
+
+- `# CONFIG_ONEUI7_WORKAROUND is not set`
+- `CONFIG_CMDLINE="exynos9820_cpu_oc=3016000 exynos9820_cluster_oc=1 exynos9820_gpu_oc=806000"` with `CONFIG_CMDLINE_EXTEND=y`
+- `# CONFIG_ANDROID_SAR_RAMDISK is not set`, `CONFIG_INITRAMFS_SOURCE=""`
+- `CONFIG_LOCALVERSION="-RayCore-KRNL-v2.0"`
+- `CONFIG_KSU=y` and the `CONFIG_KSU_SUSFS_*` options
+
+The KernelSU-Next version the manager sees is pinned in `KernelSU-Next/kernel/Kbuild` (`KSU_VERSION_OVERRIDE ?= 33294`, tag `v3.4.0`);
+nothing has to be passed on the `make` line for it.
+
+## 3. Build
+
+```sh
+make ARCH=arm64 O="$OUT" LLVM=1 LLVM_IAS=1 -j"$(nproc)"
+```
+
+Result: `$OUT/arch/arm64/boot/Image` (the release kernel is 52,981,784 bytes).
+
+## 4. `boot.img`
+
+The release `boot.img` is an Android boot image, header version 1, that holds only this `Image`: no ramdisk, no second stage, no recovery
+DTBO. Its header:
+
+| Field | Value |
+| --- | --- |
+| header version | 1 (header size 1648) |
+| page size | 2048 |
+| base / kernel offset / tags offset | `0x10000000` / `0x00008000` / `0x00000100` (kernel at `0x10008000`, tags at `0x10000100`) |
+| ramdisk and second | size 0, address 0 |
+| board | `SRPRI28B016KU` |
+| OS version / patch level | 12.0.0 / 2023-03 |
+| command line | `androidboot.selinux=permissive androidboot.selinux=permissive loop.max_part=7` |
+
+The image is padded with zeros to 57,671,680 bytes (55 MiB, the size of the S10's `boot` partition).
+
+For the release, the kernel was put into an existing boot image with exactly this header; only the kernel bytes were replaced. With the
+`mkbootimg` of this repository the same header values are:
+
+```sh
+./toolchain/mkbootimg --header_version 1 --pagesize 2048 \
+  --base 0x10000000 --kernel_offset 0x00008000 --tags_offset 0x00000100 \
+  --ramdisk_offset 0xF0000000 --second_offset 0xF0000000 \
+  --board SRPRI28B016KU --os_version 12.0.0 --os_patch_level 2023-03 \
+  --cmdline 'androidboot.selinux=permissive androidboot.selinux=permissive loop.max_part=7' \
+  --kernel "$OUT/arch/arm64/boot/Image" -o boot.img
+```
+
+(`0xF0000000` added to the base wraps to address 0, as in `build.sh`.) This command was **not** compared byte for byte with the release
+image; the header `id` field of the release image was not recomputed when its kernel was replaced.
+
+`dtb.img` and `dtbo.img` of RYuneROM are not built from this repository: they are the S10's own (the vibrator driver falls back to the
+`haptic,period` value of the stock DTBO, commit `65eda05`).
