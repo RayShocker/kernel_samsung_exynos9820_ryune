@@ -83,3 +83,20 @@ image; the header `id` field of the release image was not recomputed when its ke
 
 `dtb.img` and `dtbo.img` of RYuneROM are not built from this repository: they are the S10's own (the vibrator driver falls back to the
 `haptic,period` value of the stock DTBO, commit `65eda05`).
+
+## Licenses of the parts
+
+- The kernel: GPL-2.0 (see `COPYING`), based on Samsung's Exynos 9820 kernel source, via the YuROM Ultra kernel.
+- KernelSU-Next: the part built into the kernel, `KernelSU-Next/kernel/`, is GPL-2.0 (its own `LICENSE`);
+  the rest of the KernelSU-Next project is GPL-3.0.
+- SUSFS (`fs/susfs.c`, `include/linux/susfs.h`, `include/linux/susfs_def.h` and its hooks in the kernel):
+  from susfs4ksu by simonpunk (https://gitlab.com/simonpunk/susfs4ksu), licensed GPL-3.0-or-later
+  (Copyright (C) 2024 simonpunk, see the `LICENSE` of susfs4ksu).
+  Taken from the copy at https://github.com/kutemeikito/susfs4ksu, branch `kernel-4.14`, commit `77905b5` (v1.5.5);
+  `fs/susfs.c` was changed for KernelSU-Next, the two headers are unchanged.
+
+Note on transparency: SUSFS (GPL-3.0-or-later) is built into this kernel, whose core is GPL-2.0-only.
+This is common practice in the Android kernel community, but in the reading of the Free Software Foundation
+the two licenses are not compatible, so the license status of the combined kernel binary is not settled.
+This repository does not claim otherwise: the complete source of every part is published here,
+with each part's license and authors kept.
